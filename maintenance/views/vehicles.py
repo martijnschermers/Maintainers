@@ -1,14 +1,17 @@
 import json
 
+import requests
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Sum
+from django.shortcuts import render
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from ..forms import AttachmentForm, VehicleForm
 from ..models import Ownership, Transfer, Vehicle
-from ..services import build_maintenance_reminders
+from ..services import build_maintenance_reminders, lookup_rdw_license_plate
 from .base import OwnerVehicleMixin
 
 
@@ -17,7 +20,29 @@ class VehicleListView(OwnerVehicleMixin, ListView):
     context_object_name = "vehicles"
 
 
-class VehicleCreateView(OwnerVehicleMixin, CreateView):
+class VehicleLookupMixin:
+    def post(self, request, *args, **kwargs):
+        if request.POST.get("action") != "rdw_lookup":
+            return super().post(request, *args, **kwargs)
+
+        instance = getattr(self, "object", None)
+        if instance is None and self.kwargs.get("pk") and hasattr(self, "get_object"):
+            instance = self.get_object()
+        self.object = instance
+        data = request.POST.copy()
+        try:
+            data.update(lookup_rdw_license_plate(data.get("rdw_lookup", "")))
+            form = self.get_form_class()(data=data, instance=instance)
+            context = self.get_context_data(form=form)
+            context["rdw_message"] = "Voertuiggegevens gevonden. Controleer ze voordat je opslaat."
+        except (ValidationError, ValueError, requests.RequestException) as error:
+            form = self.get_form_class()(data=data, instance=instance)
+            form.add_error("rdw_lookup", str(error))
+            context = self.get_context_data(form=form)
+        return render(request, self.template_name, context)
+
+
+class VehicleCreateView(VehicleLookupMixin, OwnerVehicleMixin, CreateView):
     model = Vehicle
     form_class = VehicleForm
     template_name = "maintenance/vehicle_form.html"
@@ -30,7 +55,7 @@ class VehicleCreateView(OwnerVehicleMixin, CreateView):
         return response
 
 
-class VehicleUpdateView(OwnerVehicleMixin, UpdateView):
+class VehicleUpdateView(VehicleLookupMixin, OwnerVehicleMixin, UpdateView):
     model = Vehicle
     form_class = VehicleForm
     template_name = "maintenance/vehicle_form.html"

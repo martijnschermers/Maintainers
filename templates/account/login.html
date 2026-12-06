@@ -9,15 +9,16 @@
     <form method="post" class="space-y-5">
       {% csrf_token %}
       {% if form.non_field_errors %}<div class="rounded-xl border border-rose-400/30 bg-rose-400/10 px-4 py-3 text-sm text-rose-200">{{ form.non_field_errors }}</div>{% endif %}
-      {% for field in form %}
-        {% if field.name != "remember" %}
-        <div>
-          <label for="{{ field.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-300">{{ field.label }}</label>
-          {{ field }}
-          {% for error in field.errors %}<p class="mt-2 text-sm text-rose-300">{{ error }}</p>{% endfor %}
-        </div>
-        {% endif %}
-      {% endfor %}
+      <div>
+        <label for="{{ form.login.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-300">E-mailadres of gebruikersnaam</label>
+        <input type="text" name="{{ form.login.html_name }}" id="{{ form.login.id_for_label }}" value="{{ form.login.value|default:'' }}" class="field" autocomplete="username" required>
+        {% for error in form.login.errors %}<p class="mt-2 text-sm text-rose-300">{{ error }}</p>{% endfor %}
+      </div>
+      <div>
+        <label for="{{ form.password.id_for_label }}" class="mb-2 block text-sm font-semibold text-slate-300">Wachtwoord</label>
+        <input type="password" name="{{ form.password.html_name }}" id="{{ form.password.id_for_label }}" class="field" autocomplete="current-password" required>
+        {% for error in form.password.errors %}<p class="mt-2 text-sm text-rose-300">{{ error }}</p>{% endfor %}
+      </div>
       {% if redirect_field_value %}<input type="hidden" name="{{ redirect_field_name }}" value="{{ redirect_field_value }}">{% endif %}
       <button type="submit" class="w-full rounded-xl bg-mint px-5 py-3 font-bold text-slate-950 transition hover:bg-emerald-300">Inloggen</button>
        <p class="mt-5 text-center text-sm"><a class="font-semibold text-mint hover:text-emerald-300" href="{% url 'account_reset_password' %}">Wachtwoord vergeten?</a></p>
