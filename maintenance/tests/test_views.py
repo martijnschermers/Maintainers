@@ -1,6 +1,7 @@
 from datetime import date, timedelta
 from decimal import Decimal
 from hashlib import sha256
+from unittest.mock import patch
 
 import pytest
 from django.contrib import messages
@@ -197,6 +198,36 @@ def test_vehicle_form_starts_with_rdw_lookup(client, user):
     content = client.get(reverse("maintenance:vehicle-create")).content.decode()
     assert content.index("01 / Kenteken") < content.index("02 / Identificatie")
     assert "Kenteken (optioneel)" in content
+    assert 'name="action" value="rdw_lookup"' in content
+    assert "fetch(" not in content
+
+
+@pytest.mark.django_db
+def test_vehicle_rdw_lookup_is_handled_by_the_backend(client, user):
+    client.force_login(user)
+
+    with patch(
+        "maintenance.views.vehicles.lookup_rdw_license_plate",
+        return_value={
+            "license_plate": "AB-12-CD",
+            "make": "Volvo",
+            "model": "240",
+            "year": 1990,
+            "fuel_type": "petrol",
+        },
+    ) as lookup:
+        response = client.post(
+            reverse("maintenance:vehicle-create"),
+            {"action": "rdw_lookup", "rdw_lookup": "ab-12-cd"},
+        )
+
+    content = response.content.decode()
+    assert response.status_code == 200
+    assert 'value="Volvo"' in content
+    assert 'value="240"' in content
+    assert 'value="AB-12-CD"' in content
+    assert "Voertuiggegevens gevonden." in content
+    lookup.assert_called_once_with("ab-12-cd")
 
 
 @pytest.mark.django_db

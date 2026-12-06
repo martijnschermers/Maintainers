@@ -37,10 +37,13 @@ class VehicleForm(forms.ModelForm):
             "current_odometer_km": "Huidige kilometerstand",
         }
         widgets = {
-            field: forms.TextInput(
-                attrs={"class": "field license-plate-input" if field == "license_plate" else "field"}
-            )
-            for field in ["make", "model", "year", "license_plate", "current_odometer_km"]
+            "make": forms.TextInput(attrs={"class": "field"}),
+            "model": forms.TextInput(attrs={"class": "field"}),
+            "year": forms.NumberInput(attrs={"class": "field"}),
+            "license_plate": forms.TextInput(
+                attrs={"class": "field license-plate-input"}
+            ),
+            "current_odometer_km": forms.NumberInput(attrs={"class": "field"}),
         }
         widgets.update(
             {
